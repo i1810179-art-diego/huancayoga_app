@@ -73,7 +73,7 @@ class ClienteInicio extends StatelessWidget {
           children: [
             const SectionTitle(
               '¿Qué deseas hacer hoy?',
-              subtitle: 'Explora todos tus servicios desde estas tarjetas.',
+              subtitle: 'Todo conectado en tiempo real con Huancayoga.',
             ),
             const SizedBox(height: 18),
             GridView(
@@ -126,46 +126,63 @@ class ClienteInicio extends StatelessWidget {
                   color: AppColors.blush.withValues(alpha: .55),
                   onTap: () => onOpen(6),
                 ),
+                FeatureCard(
+                  icon: Icons.location_on_outlined,
+                  title: 'Cómo llegar',
+                  subtitle: 'Ruta y ubicación en Huancayo',
+                  onTap: () => onOpen(8),
+                ),
+                FeatureCard(
+                  icon: Icons.account_circle_outlined,
+                  title: 'Mi perfil',
+                  subtitle: 'Cuenta y verificación',
+                  color: AppColors.beige,
+                  onTap: () => onOpen(7),
+                ),
               ],
             ),
             const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.deepGreen, AppColors.yogaGreen],
-                ),
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.spa, color: Colors.white, size: 35),
-                  SizedBox(width: 15),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Información sincronizada',
-                          style: TextStyle(
-                            color: AppColors.blush,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Reservas, productos y pedidos conectados con Huancayoga',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+            InkWell(
+              onTap: () => Navigator.pushNamed(context, '/login'),
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.deepGreen, AppColors.yogaGreen],
                   ),
-                  Icon(Icons.arrow_forward, color: Colors.white),
-                ],
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.spa, color: Colors.white, size: 35),
+                    SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Conectado a huancayoga.dpdns.org',
+                            style: TextStyle(
+                              color: AppColors.blush,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Inicia sesión o cambia de cuenta',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward, color: Colors.white),
+                  ],
+                ),
               ),
             ),
           ],

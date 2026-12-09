@@ -1,74 +1,117 @@
 import 'package:flutter/material.dart';
+import '../services/api_exception.dart';
+import '../services/chatbot_service.dart';
 import '../utils/app_theme.dart';
 
+class _ChatMessage {
+  const _ChatMessage({
+    required this.isUser,
+    required this.text,
+    this.actionLabel,
+    this.actionUrl,
+  });
+
+  final bool isUser;
+  final String text;
+  final String? actionLabel;
+  final String? actionUrl;
+}
+
 class ClienteChatbot extends StatefulWidget {
-  const ClienteChatbot({super.key});
+  const ClienteChatbot({this.onNavigatePath, super.key});
+
+  final ValueChanged<String>? onNavigatePath;
+
   @override
   State<ClienteChatbot> createState() => _ClienteChatbotState();
 }
 
 class _ClienteChatbotState extends State<ClienteChatbot> {
   final _controller = TextEditingController();
-  String _flow = '';
-  String _selection = '';
-  final List<(bool, String)> _messages = [
-    (
-      false,
-      '¡Hola! Soy tu asistente Huancayoga 🌿\n\nPuedo ayudarte con reservas, productos, horarios y pedidos. ¿Qué deseas hacer?',
+  final _scrollController = ScrollController();
+  final _service = ChatbotService();
+  bool _sending = false;
+
+  final List<_ChatMessage> _messages = [
+    const _ChatMessage(
+      isUser: false,
+      text:
+          '¡Hola! Soy tu asistente Huancayoga 🌿\n\nEstoy conectado al sistema en línea. Puedo ayudarte con reservas, horarios, productos, pedidos o publicaciones. ¿Qué deseas consultar?',
     ),
   ];
 
-  void _send([String? quickText]) {
-    final text = (quickText ?? _controller.text).trim();
-    if (text.isEmpty) return;
-    setState(() {
-      _messages.add((true, text));
-      _messages.add((false, _answer(text)));
-    });
-    _controller.clear();
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
-  String _answer(String message) {
-    final text = message.toLowerCase();
-    if (text.contains('cancelar')) {
-      _flow = '';
-      return 'Proceso cancelado. ¿En qué más puedo ayudarte?';
+  Future<void> _send([String? quickText]) async {
+    final text = (quickText ?? _controller.text).trim();
+    if (text.isEmpty || _sending) {
+      return;
     }
-    if (_flow == 'session') {
-      const sessions = {
-        'a': 'Yoga individual',
-        'b': 'Yoga grupal',
-        'c': 'Yoga para niños',
-        'd': 'Meditación',
-      };
-      _selection = sessions[text] ?? '';
-      if (_selection.isEmpty) return 'Elige A, B, C o D para continuar.';
-      _flow = 'schedule';
-      return 'Elegiste $_selection.\n\nA) 9:00 a. m.\nB) 2:00 p. m.\nC) 4:00 p. m.\nD) 6:00 p. m.\n\n¿Qué horario prefieres?';
+    _controller.clear();
+    setState(() {
+      _messages.add(_ChatMessage(isUser: true, text: text));
+      _sending = true;
+    });
+    _scrollToBottom();
+
+    try {
+      final result = await _service.enviarMensaje(text);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _messages.add(
+          _ChatMessage(
+            isUser: false,
+            text: result.respuesta,
+            actionLabel: result.botonTexto,
+            actionUrl: result.botonUrl,
+          ),
+        );
+      });
+    } on ApiException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _messages.add(_ChatMessage(isUser: false, text: error.message));
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _messages.add(
+          const _ChatMessage(
+            isUser: false,
+            text:
+                'No se pudo contactar al asistente en este momento. Intenta nuevamente.',
+          ),
+        );
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+        _scrollToBottom();
+      }
     }
-    if (_flow == 'schedule') {
-      const times = {
-        'a': '9:00 a. m.',
-        'b': '2:00 p. m.',
-        'c': '4:00 p. m.',
-        'd': '6:00 p. m.',
-      };
-      final time = times[text];
-      if (time == null) return 'Elige A, B, C o D para seleccionar un horario.';
-      _flow = '';
-      return '¡Listo! Tu solicitud quedó preparada ✅\n\nSesión: $_selection\nHorario: $time\nEstado: pendiente de confirmación.';
-    }
-    if (text.contains('reserva') || text.contains('cita')) {
-      _flow = 'session';
-      return '¿Qué sesión deseas reservar?\n\nA) Yoga individual\nB) Yoga grupal\nC) Yoga para niños\nD) Meditación';
-    }
-    if (text.contains('producto'))
-      return 'Tenemos mats de yoga, aceites esenciales e incienso natural. Puedes verlos en la sección Productos.';
-    if (text.contains('horario'))
-      return 'Los horarios referenciales son 9:00 a. m., 2:00 p. m., 4:00 p. m. y 6:00 p. m.';
-    if (text.contains('pedido'))
-      return 'Puedes consultar el estado de tus compras desde la tarjeta Mis pedidos.';
-    return 'Puedo ayudarte con una reserva, los horarios, productos o pedidos. También puedes escribir “cancelar”.';
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   @override
@@ -76,7 +119,7 @@ class _ClienteChatbotState extends State<ClienteChatbot> {
     children: [
       Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 15),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
         color: AppColors.beige,
         child: const Row(
           children: [
@@ -96,7 +139,7 @@ class _ClienteChatbotState extends State<ClienteChatbot> {
                   ),
                 ),
                 Text(
-                  'En línea · Bienestar y orientación',
+                  'En línea · Conectado a huancayoga.dpdns.org',
                   style: TextStyle(fontSize: 12, color: AppColors.yogaGreen),
                 ),
               ],
@@ -106,33 +149,66 @@ class _ClienteChatbotState extends State<ClienteChatbot> {
       ),
       Expanded(
         child: ListView.builder(
+          controller: _scrollController,
           padding: const EdgeInsets.all(16),
-          itemCount: _messages.length,
+          itemCount: _messages.length + (_sending ? 1 : 0),
           itemBuilder: (_, index) {
-            final (user, text) = _messages[index];
+            if (_sending && index == _messages.length) {
+              return const Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            }
+            final message = _messages[index];
             return Align(
-              alignment: user ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: message.isUser
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
               child: Container(
                 constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * .78,
+                  maxWidth: MediaQuery.sizeOf(context).width * .80,
                 ),
                 margin: const EdgeInsets.only(bottom: 11),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: user ? AppColors.deepGreen : Colors.white,
+                  color: message.isUser ? AppColors.deepGreen : Colors.white,
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(18),
                     topRight: const Radius.circular(18),
-                    bottomLeft: Radius.circular(user ? 18 : 4),
-                    bottomRight: Radius.circular(user ? 4 : 18),
+                    bottomLeft: Radius.circular(message.isUser ? 18 : 4),
+                    bottomRight: Radius.circular(message.isUser ? 4 : 18),
                   ),
                 ),
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    color: user ? Colors.white : AppColors.ink,
-                    height: 1.4,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message.text,
+                      style: TextStyle(
+                        color: message.isUser ? Colors.white : AppColors.ink,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (!message.isUser &&
+                        message.actionLabel != null &&
+                        message.actionUrl != null &&
+                        widget.onNavigatePath != null) ...[
+                      const SizedBox(height: 10),
+                      FilledButton.tonalIcon(
+                        onPressed: () =>
+                            widget.onNavigatePath!(message.actionUrl!),
+                        icon: const Icon(Icons.arrow_forward, size: 16),
+                        label: Text(message.actionLabel!),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             );
@@ -140,17 +216,17 @@ class _ClienteChatbotState extends State<ClienteChatbot> {
         ),
       ),
       SizedBox(
-        height: 42,
+        height: 44,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          children: ['Reserva', 'Horarios', 'Productos', 'Pedidos']
+          children: ['Reservar cita', 'Horarios', 'Productos', 'Mis pedidos']
               .map(
                 (text) => Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ActionChip(
                     label: Text(text),
-                    onPressed: () => _send(text),
+                    onPressed: _sending ? null : () => _send(text),
                   ),
                 ),
               )
@@ -165,17 +241,18 @@ class _ClienteChatbotState extends State<ClienteChatbot> {
             Expanded(
               child: TextField(
                 controller: _controller,
+                enabled: !_sending,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
                 decoration: const InputDecoration(
-                  hintText: 'Escribe tu mensaje...',
+                  hintText: 'Escribe tu consulta...',
                   prefixIcon: Icon(Icons.spa_outlined),
                 ),
               ),
             ),
             const SizedBox(width: 9),
             IconButton.filled(
-              onPressed: _send,
+              onPressed: _sending ? null : _send,
               style: IconButton.styleFrom(backgroundColor: AppColors.deepGreen),
               icon: const Icon(Icons.send),
             ),

@@ -1,55 +1,218 @@
 import 'package:flutter/material.dart';
+import '../models/producto.dart';
+import '../models/publicacion.dart';
+import '../services/api_exception.dart';
+import '../services/api_service.dart';
+import '../services/producto_service.dart';
+import '../services/publicacion_service.dart';
+import '../utils/app_theme.dart';
+import '../widgets/huancayoga_ui.dart';
 
-class AdminInicio extends StatelessWidget {
-  const AdminInicio({super.key});
+class _AdminResumen {
+  const _AdminResumen({required this.productos, required this.publicaciones});
+  final List<Producto> productos;
+  final List<Publicacion> publicaciones;
+}
+
+class AdminInicio extends StatefulWidget {
+  const AdminInicio({this.onOpen, super.key});
+  final ValueChanged<int>? onOpen;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFF2E7D32),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Panel de la Dueña',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Control general de Huancayoga.',
-                style: TextStyle(color: Colors.white, fontSize: 16),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        _card(Icons.people, 'Clientes registrados', '25 clientes'),
-        _card(Icons.event_available, 'Reservas de hoy', '5 reservas'),
-        _card(Icons.calendar_month, 'Citas pendientes', '3 citas'),
-        _card(Icons.shopping_bag, 'Productos activos', '12 productos'),
-        _card(Icons.receipt_long, 'Pedidos recientes', '4 pedidos'),
-      ],
+  State<AdminInicio> createState() => _AdminInicioState();
+}
+
+class _AdminInicioState extends State<AdminInicio> {
+  final _productoService = ProductoService();
+  final _publicacionService = PublicacionService();
+  late Future<_AdminResumen> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _cargar();
+  }
+
+  Future<_AdminResumen> _cargar() async {
+    final results = await Future.wait([
+      _productoService.listar(perPage: 100),
+      _publicacionService.listar(perPage: 100),
+    ]);
+    return _AdminResumen(
+      productos: (results[0] as ProductoListado).items,
+      publicaciones: (results[1] as PublicacionListado).items,
     );
   }
 
-  static Widget _card(IconData icon, String title, String subtitle) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 15),
-      child: ListTile(
-        leading: Icon(icon, color: Color(0xFF2E7D32), size: 35),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(subtitle),
+  Future<void> _reload() async {
+    final future = _cargar();
+    setState(() => _future = future);
+    await future;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ApiSession.instance.user;
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.deepGreen, AppColors.yogaGreen],
+              ),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hola, ${user?.nombre ?? 'Administradora'}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Conectada en vivo a https://huancayoga.dpdns.org',
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          FutureBuilder<_AdminResumen>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+              if (snapshot.hasError) {
+                final err = snapshot.error;
+                final isAuth = err is ApiException && err.isAuthError;
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: [
+                        Text(err.toString(), textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        ElevatedButton(
+                          onPressed: isAuth
+                              ? () => Navigator.pushNamedAndRemoveUntil(
+                                  context,
+                                  '/login',
+                                  (_) => false,
+                                )
+                              : _reload,
+                          child: Text(
+                            isAuth ? 'Iniciar sesión de nuevo' : 'Reintentar',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final data = snapshot.data!;
+              final prodActivos = data.productos
+                  .where((p) => p.isActive)
+                  .length;
+              final stockBajo = data.productos
+                  .where((p) => p.isActive && p.stock <= 3)
+                  .length;
+              final pubActivas = data.publicaciones
+                  .where((p) => p.isActive)
+                  .length;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionTitle(
+                    'Resumen API REST',
+                    subtitle: 'Datos en tiempo real desde MySQL.',
+                  ),
+                  const SizedBox(height: 14),
+                  YogaListCard(
+                    icon: Icons.shopping_bag,
+                    title: 'Productos registrados: ${data.productos.length}',
+                    subtitle:
+                        '$prodActivos activos · $stockBajo con stock bajo (≤ 3)',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onPressed: () => widget.onOpen?.call(1),
+                    ),
+                  ),
+                  YogaListCard(
+                    icon: Icons.article,
+                    title:
+                        'Publicaciones registradas: ${data.publicaciones.length}',
+                    subtitle: '$pubActivas visibles en el sitio público',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onPressed: () => widget.onOpen?.call(2),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+          const SectionTitle(
+            'Gestión web integrada',
+            subtitle: 'Acceso directo a los módulos administrativos.',
+          ),
+          const SizedBox(height: 14),
+          GridView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 310,
+              mainAxisExtent: 155,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+            ),
+            children: [
+              FeatureCard(
+                icon: Icons.event_available,
+                title: 'Reservas',
+                subtitle: 'Confirmar, completar o cancelar citas',
+                onTap: () => widget.onOpen?.call(3),
+              ),
+              FeatureCard(
+                icon: Icons.receipt_long,
+                title: 'Pedidos',
+                subtitle: 'Actualizar estado de compras',
+                color: AppColors.beige,
+                onTap: () => widget.onOpen?.call(4),
+              ),
+              FeatureCard(
+                icon: Icons.people,
+                title: 'Clientes',
+                subtitle: 'Ver cuentas y actividad',
+                color: AppColors.blush.withValues(alpha: .55),
+                onTap: () => widget.onOpen?.call(5),
+              ),
+              FeatureCard(
+                icon: Icons.calendar_month,
+                title: 'Google Calendar',
+                subtitle: 'Sincronización de agenda',
+                onTap: () => widget.onOpen?.call(6),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

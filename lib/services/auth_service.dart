@@ -1,37 +1,33 @@
+import '../models/usuario.dart';
 import 'api_service.dart';
 
 class AuthService {
   AuthService({ApiService? api}) : _api = api ?? ApiService();
   final ApiService _api;
 
-  Future<Map<String, dynamic>> login({
-    required String dni,
+  Future<UsuarioAdmin> login({
+    required String usuario,
     required String password,
   }) async {
     final payload = await _api.post(
       '/auth/login',
-      body: {'dni': dni, 'password': password},
+      body: {'usuario': usuario.trim(), 'password': password},
     );
     final data = payload['data'] as Map<String, dynamic>;
-    _api.session
-      ..accessToken = data['access_token'] as String?
-      ..refreshToken = data['refresh_token'] as String?
-      ..user = (data['user'] as Map).cast<String, dynamic>();
-    return _api.session.user!;
+    final token = data['access_token'] as String;
+    final expiresIn = (data['expires_in'] as num?)?.toInt() ?? 3600;
+    final rawUser = (data['usuario'] as Map).cast<String, dynamic>();
+    final admin = UsuarioAdmin.fromJson({...rawUser, 'usuario': usuario.trim()});
+
+    await _api.session.save(
+      token: token,
+      usuario: admin,
+      expiresInSeconds: expiresIn,
+    );
+    return admin;
   }
 
-  Future<Map<String, dynamic>> profile() async {
-    final payload = await _api.get('/perfil', authenticated: true);
-    return (payload['data'] as Map).cast<String, dynamic>();
-  }
+  Future<bool> restoreSession() => _api.session.restore();
 
-  Future<void> logout() async {
-    try {
-      if (_api.session.isAuthenticated) {
-        await _api.post('/auth/logout', authenticated: true);
-      }
-    } finally {
-      _api.session.clear();
-    }
-  }
+  Future<void> logout() => _api.session.clear();
 }

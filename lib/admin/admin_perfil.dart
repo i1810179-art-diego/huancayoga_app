@@ -1,57 +1,90 @@
 import 'package:flutter/material.dart';
+import '../config/app_config.dart';
+import '../services/api_service.dart';
+import '../services/auth_service.dart';
+import '../utils/app_theme.dart';
+import '../widgets/huancayoga_ui.dart';
+import '../widgets/huancayoga_webview.dart';
 
-class AdminPerfil extends StatelessWidget {
+class AdminPerfil extends StatefulWidget {
   const AdminPerfil({super.key});
 
   @override
+  State<AdminPerfil> createState() => _AdminPerfilState();
+}
+
+class _AdminPerfilState extends State<AdminPerfil> {
+  Future<void> _logout() async {
+    await AuthService().logout();
+    await HuancayogaWebView.clearSessionCookies();
+    if (mounted) {
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final user = ApiSession.instance.user;
+    final expiresAt = ApiSession.instance.expiresAt;
+
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const CircleAvatar(
-          radius: 50,
-          backgroundColor: Color(0xFF2E7D32),
-          child: Icon(Icons.person, size: 60, color: Colors.white),
+        const Center(
+          child: CircleAvatar(
+            radius: 50,
+            backgroundColor: AppColors.deepGreen,
+            child: Icon(Icons.person, size: 58, color: Colors.white),
+          ),
         ),
         const SizedBox(height: 15),
-        const Center(
+        Center(
           child: Text(
-            'Dueña Huancayoga',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            user?.nombre ?? 'Dueña Huancayoga',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.deepGreen,
+            ),
           ),
         ),
-        const Center(
+        Center(
           child: Text(
-            'admin@huancayoga.com',
-            style: TextStyle(color: Colors.grey),
+            user?.usuario != null
+                ? '@${user!.usuario} · Rol: ${user.rol}'
+                : 'Administrador',
+            style: const TextStyle(
+              color: AppColors.terracotta,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-        const SizedBox(height: 25),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.phone, color: Color(0xFF2E7D32)),
-            title: Text('Teléfono'),
-            subtitle: Text('999 999 999'),
-          ),
+        const SizedBox(height: 24),
+        YogaListCard(
+          icon: Icons.cloud_done_outlined,
+          title: 'Servidor conectado',
+          subtitle: AppConfig.apiBaseUrl,
         ),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.location_on, color: Color(0xFF2E7D32)),
-            title: Text('Ubicación'),
-            subtitle: Text('Huancayo, Perú'),
-          ),
+        YogaListCard(
+          icon: Icons.verified_user_outlined,
+          title: 'Estado del token Bearer',
+          subtitle: ApiSession.instance.isAuthenticated
+              ? 'Activo${expiresAt != null ? ' hasta ${expiresAt.hour.toString().padLeft(2, '0')}:${expiresAt.minute.toString().padLeft(2, '0')}' : ''}'
+              : 'Sin sesión API activa',
+        ),
+        const YogaListCard(
+          icon: Icons.location_on_outlined,
+          title: 'Ubicación',
+          subtitle: 'Huancayo, Perú',
         ),
         const SizedBox(height: 20),
         ElevatedButton.icon(
-          onPressed: () {
-            Navigator.pushReplacementNamed(context, '/login');
-          },
+          onPressed: _logout,
           icon: const Icon(Icons.logout),
           label: const Text('Cerrar sesión'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red,
+            backgroundColor: Colors.red.shade700,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 15),
           ),
         ),
       ],

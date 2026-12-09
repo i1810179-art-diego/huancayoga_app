@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import '../utils/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -12,9 +13,16 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 2), () {
-      if (mounted) Navigator.pushReplacementNamed(context, '/welcome');
-    });
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    final restored = await AuthService().restoreSession();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!mounted) {
+      return;
+    }
+    Navigator.pushReplacementNamed(context, restored ? '/admin' : '/welcome');
   }
 
   @override
