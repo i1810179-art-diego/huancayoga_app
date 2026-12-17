@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_exception.dart';
 import '../services/cliente_service.dart';
 import '../utils/app_theme.dart';
+import '../utils/reservation_categories.dart';
 
 class ClienteReservas extends StatefulWidget {
   const ClienteReservas({super.key});
@@ -65,15 +66,16 @@ class _ClienteReservasState extends State<ClienteReservas> {
     }
     if (mounted && _selectedService == null) {
       final hours = (options['horas'] as List).cast<String>();
-      final categories = (options['categorias_programa'] as List)
-          .cast<String>();
+      final categories = parseReservationCategories(
+        options['categorias_programa'],
+      );
       final durations = (options['duraciones_programa'] as List)
           .map((value) => (value as num).toInt())
           .toList();
       setState(() {
         _selectedService = services.first;
         _time = hours.isEmpty ? null : hours.first;
-        _category = categories.isEmpty ? null : categories.first;
+        _category = categories.isEmpty ? null : categories.keys.first;
         _duration = durations.isEmpty ? null : durations.first;
       });
     }
@@ -190,8 +192,9 @@ class _ClienteReservasState extends State<ClienteReservas> {
             .map((item) => item.cast<String, dynamic>())
             .toList();
         final hours = (options['horas'] as List).cast<String>();
-        final categories = (options['categorias_programa'] as List)
-            .cast<String>();
+        final categories = parseReservationCategories(
+          options['categorias_programa'],
+        );
         final durations = (options['duraciones_programa'] as List)
             .map((value) => (value as num).toInt())
             .toList();
@@ -259,10 +262,12 @@ class _ClienteReservasState extends State<ClienteReservas> {
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 decoration: const InputDecoration(labelText: 'Tipo de grupo'),
-                items: categories
+                items: categories.entries
                     .map(
-                      (value) =>
-                          DropdownMenuItem(value: value, child: Text(value)),
+                      (entry) => DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
                     )
                     .toList(),
                 onChanged: _loading
