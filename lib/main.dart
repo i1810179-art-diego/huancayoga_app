@@ -7,6 +7,7 @@ import 'screens/forgot_password_screen.dart';
 import 'cliente/cliente_dashboard.dart';
 import 'admin/admin_dashboard.dart';
 import 'utils/app_theme.dart';
+import 'cliente/cliente_mapa.dart';
 
 void main() {
   runApp(const HuancayogaApp());
@@ -30,6 +31,7 @@ class HuancayogaApp extends StatelessWidget {
         '/forgot-password': (context) => const ForgotPasswordScreen(),
         '/cliente': (context) => const ClienteDashboard(),
         '/admin': (context) => const AdminDashboard(),
+        '/como-llegar': (context) => const ClienteMapa(),
       },
     );
   }

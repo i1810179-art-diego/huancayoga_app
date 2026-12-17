@@ -139,7 +139,7 @@ class _ClienteChatbotState extends State<ClienteChatbot> {
                   ),
                 ),
                 Text(
-                  'En línea · Conectado a huancayoga.dpdns.org',
+                  'En línea · Asistente Huancayoga',
                   style: TextStyle(fontSize: 12, color: AppColors.yogaGreen),
                 ),
               ],

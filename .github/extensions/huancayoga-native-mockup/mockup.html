@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maqueta nativa Huancayoga</title>
+  <style>
+    :root {
+      --green: #315545;
+      --green-2: #4d7564;
+      --soft: #dfe8df;
+      --cream: #f8f3ea;
+      --terracotta: #b66a50;
+      --ink: #20312a;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(77,117,100,.12), transparent 28%),
+        linear-gradient(135deg, #e8eee8, #f8f3ea);
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: 190px 390px;
+      gap: 24px;
+      align-items: start;
+    }
+    .switcher {
+      background: rgba(255,255,255,.88);
+      border: 1px solid rgba(49,85,69,.12);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 18px 48px rgba(32,49,42,.10);
+      position: sticky;
+      top: 28px;
+    }
+    .switcher h2 { margin: 6px 8px 12px; font-size: 16px; }
+    .role-button, .nav-button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      border-radius: 12px;
+      text-align: left;
+      font: inherit;
+    }
+    .role-button {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 10px;
+      font-weight: 750;
+    }
+    .role-button.active { background: var(--green); color: white; }
+    .role-button span { font-size: 20px; }
+    .divider { height: 1px; background: #e7ece8; margin: 10px 4px; }
+    .screen-list { display: grid; gap: 3px; }
+    .screen-button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      font: 700 12px/1.2 inherit;
+    }
+    .screen-button.active { background: var(--soft); color: var(--green); }
+    .auth-screen { background: var(--cream); justify-content: center; }
+    .auth-screen .appbar { display: none; }
+    .auth-screen .bottom-nav { display: none; }
+    .auth-content {
+      flex: 1;
+      overflow: auto;
+      padding: 42px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand-mark {
+      width: 64px;
+      height: 64px;
+      border-radius: 22px;
+      background: var(--green);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      margin: 0 auto 12px;
+    }
+    .auth-content h1 { text-align: center; margin: 8px 0 4px; color: var(--green); }
+    .auth-content .subtitle { text-align: center; color: #738078; margin-bottom: 20px; }
+    .profile-block { text-align: center; padding: 8px 0 14px; }
+    .profile-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 10px;
+      font-size: 28px;
+      font-weight: 850;
+    }
+    .menu-row {
+      min-height: 54px;
+      border-bottom: 1px solid #edf0ed;
+      background: white;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 7px;
+    }
+    .menu-row strong { flex: 1; font-size: 13px; }
+    .menu-row span { color: #8a958f; }
+    .phone {
+      width: 390px;
+      height: 820px;
+      background: var(--cream);
+      border: 10px solid #1e2c26;
+      border-radius: 46px;
+      box-shadow: 0 24px 70px rgba(32,49,42,.28);
+      overflow: hidden;
+      position: relative;
+    }
+    .notch {
+      position: absolute;
+      z-index: 5;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 128px;
+      height: 24px;
+      border-radius: 0 0 16px 16px;
+      background: #1e2c26;
+    }
+    .screen {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .appbar {
+      height: 76px;
+      flex: 0 0 76px;
+      padding: 28px 18px 10px;
+      background: var(--green);
+      color: white;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+    }
+    .appbar strong { font-size: 20px; }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.18);
+      display: grid;
+      place-items: center;
+    }
+    .content {
+      flex: 1;
+      overflow: auto;
+      padding: 18px;
+      scrollbar-width: thin;
+    }
+    .hero {
+      min-height: 164px;
+      border-radius: 24px;
+      padding: 22px;
+      color: white;
+      background:
+        linear-gradient(120deg, rgba(49,85,69,.96), rgba(49,85,69,.64)),
+        url("https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=900&q=70") center/cover;
+    }
+    .hero small { opacity: .82; }
+    .hero h1 { margin: 18px 0 6px; max-width: 250px; font-size: 30px; line-height: 1.04; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 2px 10px;
+    }
+    .section-title h2 { margin: 0; font-size: 17px; }
+    .section-title button {
+      border: 0;
+      background: transparent;
+      color: var(--terracotta);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .quick-card, .list-card, .stat-card, .form-card {
+      border: 1px solid rgba(49,85,69,.10);
+      background: white;
+      border-radius: 16px;
+    }
+    .quick-card {
+      min-height: 102px;
+      padding: 13px;
+      cursor: pointer;
+    }
+    .quick-card .icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: var(--soft); color: var(--green); font-size: 18px;
+    }
+    .quick-card strong { display: block; margin-top: 10px; font-size: 14px; }
+    .quick-card small { color: #738078; }
+    .list-card { padding: 12px; display: flex; gap: 11px; align-items: center; margin-bottom: 9px; }
+    .thumb {
+      width: 58px; height: 58px; flex: 0 0 58px; border-radius: 12px;
+      object-fit: cover; background: var(--soft);
+    }
+    .list-card strong, .list-card small { display: block; }
+    .list-card small { color: #738078; margin-top: 4px; }
+    .status {
+      margin-left: auto;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: #dcecdf;
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat-card { padding: 15px; }
+    .stat-card strong { display: block; font-size: 24px; color: var(--green); }
+    .stat-card small { color: #738078; }
+    .form-card { padding: 14px; }
+    .field {
+      height: 44px;
+      border: 1px solid #dce4de;
+      border-radius: 12px;
+      margin-bottom: 9px;
+      padding: 12px;
+      color: #7b8580;
+      background: #fbfcfb;
+    }
+    .primary {
+      width: 100%;
+      height: 46px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--green);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bottom-nav {
+      height: 68px;
+      flex: 0 0 68px;
+      background: white;
+      border-top: 1px solid #edf0ed;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .nav-button {
+      text-align: center;
+      color: #8a958f;
+      font-size: 10px;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 3px;
+    }
+    .nav-button span { font-size: 20px; }
+    .nav-button.active { color: var(--green); font-weight: 850; }
+    @media (max-width: 700px) {
+      body { padding: 0; place-items: start center; }
+      .stage { display: block; }
+      .switcher {
+        position: fixed;
+        z-index: 20;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        top: auto;
+        display: flex;
+      }
+      .switcher h2, .divider { display: none; }
+      .role-button { justify-content: center; }
+      .phone { width: 390px; height: 844px; border: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <aside class="switcher" aria-label="Cambiar maqueta">
+      <h2>Vista maqueta</h2>
+      <button class="role-button active" data-role="cliente" type="button"><span>🧘</span> Cliente</button>
+      <button class="role-button" data-role="public" type="button"><span>⌂</span> Sitio público</button>
+      <div class="divider"></div>
+      <button class="role-button" data-role="admin" type="button"><span>⚙️</span> Administradora</button>
+      <div class="divider"></div>
+      <h2>Pantallas</h2>
+      <div class="screen-list" id="screenList"></div>
+    </aside>
+
+    <section class="phone" aria-label="Vista previa móvil">
+      <div class="notch"></div>
+      <div class="screen">
+        <header class="appbar">
+          <strong id="title">Mi espacio</strong>
+          <div class="avatar" id="avatar">HY</div>
+        </header>
+        <div class="content" id="content"></div>
+        <nav class="bottom-nav" id="bottomNav"></nav>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { role: "cliente", page: "login" };
+
+    const publicSite = {
+      inicio: {
+        title: "Huancayoga",
+        html: `
+          <section class="hero" style="min-height:230px">
+            <small>Yoga · Meditación · Bienestar en Huancayo</small>
+            <h1>Encuentra calma, equilibrio y energía</h1>
+            <div style="display:flex;gap:8px;margin-top:18px">
+              <button class="primary" data-page="reservar_publica" style="width:auto;padding:0 14px">Reservar cita</button>
+              <button class="primary" data-page="tienda_publica" style="width:auto;padding:0 14px;background:white;color:var(--green)">Ver productos</button>
+            </div>
+          </section>
+          <div class="section-title"><h2>Elige cómo empezar</h2></div>
+          <div class="quick-grid">
+            <article class="quick-card"><div class="icon">◎</div><strong>Yoga individual</strong><small>Según tus objetivos</small></article>
+            <article class="quick-card"><div class="icon">♧</div><strong>Yoga grupal</strong><small>En comunidad</small></article>
+            <article class="quick-card"><div class="icon">✦</div><strong>Yoga para niños</strong><small>Concentración y equilibrio</small></article>
+            <article class="quick-card"><div class="icon">☾</div><strong>Meditación</strong><small>Reduce el estrés</small></article>
+          </div>
+          <div class="section-title"><h2>Inspiración</h2></div>
+          <div class="hero" style="min-height:150px;background:linear-gradient(120deg,rgba(49,85,69,.92),rgba(49,85,69,.62)),linear-gradient(45deg,#aabdad,#7a9484)">
+            <h1 style="font-size:24px;margin-top:22px">“El yoga es volver a ti”</h1>
+          </div>
+        `
+      },
+      tienda_publica: {
+        title: "Productos",
+        html: `
+          <div class="section-title"><h2>Productos de bienestar</h2><button>Buscar</button></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">Y</div><div><strong>Mat ecológico</strong><small>S/ 89.90 · Stock: 12</small></div><span class="status">Comprar</span></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">Z</div><div><strong>Bolsa de meditación</strong><small>S/ 129.00 · Stock: 7</small></div><span class="status">Comprar</span></div>
+          <div class="list-card"><div class="thumb" style="background:#e7e2d7">R</div><div><strong>Rodillo de yoga</strong><small>S/ 69.90 · Stock: 4</small></div><span class="status">Comprar</span></div>
+          <div class="section-title"><h2>¿Necesitas ayuda?</h2></div>
+          <button class="primary" style="background:#5f8d72">Consultar por WhatsApp</button>
+        `
+      },
+      comprar_publico: {
+        title: "Confirmar pedido",
+        html: `
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">Y</div><div><strong>Mat ecológico</strong><small>S/ 89.90 · Stock disponible</small></div></div>
+          <div class="section-title"><h2>Datos del pedido</h2></div>
+          <div class="form-card">
+            <div class="field">Nombre completo</div>
+            <div class="field">Celular</div>
+            <div class="field">Correo electrónico</div>
+            <div class="field">Cantidad: 1</div>
+            <button class="primary">Confirmar pedido</button>
+            <button class="primary" style="margin-top:8px;background:#5f8d72">Coordinar pago por WhatsApp</button>
+          </div>
+        `
+      },
+      reservar_publica: {
+        title: "Reservar cita",
+        html: `
+          <div class="section-title"><h2>Elige una modalidad</h2></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">☼</div><div><strong>Clase regular o grupal</strong><small>Hasta 40 asistentes · Desde hoy</small></div><span class="status">Elegir</span></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">◇</div><div><strong>Grupos e instituciones</strong><small>Sesión privada adaptada</small></div><span class="status">Elegir</span></div>
+          <div class="section-title"><h2>Datos de la reserva</h2></div>
+          <div class="form-card">
+            <div class="field">Nombre completo</div><div class="field">Celular</div>
+            <div class="field">Servicio: Yoga grupal · 60 min</div><div class="field">Fecha disponible</div><div class="field">Hora de inicio</div>
+            <button class="primary">Confirmar solicitud</button>
+          </div>
+        `
+      },
+      publicaciones_publicas: {
+        title: "Inspiración",
+        html: `
+          <div class="hero" style="min-height:210px"><small>Frase del día</small><h1 style="font-size:26px">Respira profundo y permite que la calma vuelva a ti.</h1></div>
+          <div class="section-title"><h2>Publicaciones</h2></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">N</div><div><strong>Respira con intención</strong><small>Frase · Hoy</small></div></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">P</div><div><strong>Nuevo taller mensual</strong><small>Noticia · Próximamente</small></div></div>
+        `
+      },
+      mapa_publico: {
+        title: "Cómo llegar",
+        html: `
+          <div class="hero" style="min-height:290px;background:linear-gradient(120deg,rgba(49,85,69,.18),rgba(49,85,69,.52)),linear-gradient(45deg,#d8dfd4,#aebead)">
+            <small>Huancayo · Perú</small><h1 style="font-size:25px;margin-top:160px">Huancayoga</h1>
+          </div>
+          <div class="list-card" style="margin-top:10px"><div class="thumb" style="background:#eadad2">⌖</div><div><strong>Estudio Huancayoga</strong><small>Huancayo, Junín · WhatsApp disponible</small></div></div>
+          <button class="primary" style="margin-top:8px">Abrir en Google Maps</button>
+        `
+      }
+    };
+
+    const cliente = {
+      login: {
+        title: "Iniciar sesión",
+        auth: true,
+        html: `
+          <div class="auth-content">
+            <div class="brand-mark">🧘</div>
+            <h1>Huancayoga</h1>
+            <div class="subtitle">Bienestar con esencia andina</div>
+            <div class="form-card">
+              <div class="field">Correo electrónico o DNI</div>
+              <div class="field">Contraseña</div>
+              <button class="primary" style="margin:4px 0 10px">Ingresar</button>
+              <button class="primary" style="background:#eadad2;color:#714938">Continuar con Google</button>
+            </div>
+            <div class="section-title" style="justify-content:center"><button>Crear una cuenta</button></div>
+          </div>
+        `
+      },
+      registro: {
+        title: "Registro",
+        auth: true,
+        html: `
+          <div class="auth-content">
+            <div class="brand-mark">+</div>
+            <h1>Crear cuenta</h1>
+            <div class="subtitle">Comienza tu práctica con Huancayoga</div>
+            <div class="form-card">
+              <div class="field">Nombre completo</div>
+              <div class="field">DNI</div>
+              <div class="field">Correo electrónico</div>
+              <div class="field">Contraseña</div>
+              <button class="primary">Registrarme</button>
+            </div>
+          </div>
+        `
+      },
+      recuperar: {
+        title: "Recuperar contraseña",
+        auth: true,
+        html: `
+          <div class="auth-content">
+            <div class="brand-mark">✦</div>
+            <h1>Recupera tu acceso</h1>
+            <div class="subtitle">Te enviaremos un enlace seguro</div>
+            <div class="form-card">
+              <div class="field">Correo electrónico</div>
+              <button class="primary">Enviar enlace</button>
+            </div>
+          </div>
+        `
+      },
+      inicio: {
+        title: "Mi espacio",
+        html: `
+          <section class="hero">
+            <small>Huancayo · Perú</small>
+            <h1>Respira. Conecta. Vuelve a ti.</h1>
+          </section>
+          <div class="section-title"><h2>¿Qué necesitas hoy?</h2></div>
+          <div class="quick-grid">
+            <article class="quick-card" data-page="reservar"><div class="icon">◷</div><strong>Reservar</strong><small>Agenda una clase</small></article>
+            <article class="quick-card" data-page="tienda"><div class="icon">◇</div><strong>Tienda</strong><small>Productos de bienestar</small></article>
+            <article class="quick-card" data-page="pedidos"><div class="icon">□</div><strong>Mis pedidos</strong><small>Estado de compras</small></article>
+            <article class="quick-card" data-page="chat"><div class="icon">○</div><strong>Asistente</strong><small>Te ayudamos a elegir</small></article>
+          </div>
+        `
+      },
+      reservar: {
+        title: "Reservar",
+        html: `
+          <div class="section-title"><h2>Selecciona tu práctica</h2></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">🧘</div><div><strong>Yoga esencial</strong><small>Hoy · 18:00</small></div><span class="status">Disponible</span></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">☀</div><div><strong>Flow suave</strong><small>Jueves · 10:30</small></div><span class="status">Disponible</span></div>
+          <div class="section-title"><h2>Tus datos</h2></div>
+          <div class="form-card"><div class="field">Nombre completo</div><div class="field">Fecha seleccionada</div><button class="primary">Confirmar reserva</button></div>
+        `
+      },
+      citas: {
+        title: "Mis citas",
+        html: `
+          <div class="section-title"><h2>Próximas</h2><button>Historial</button></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">18</div><div><strong>Yoga esencial</strong><small>Hoy · 18:00</small></div><span class="status">Confirmada</span></div>
+          <div class="section-title"><h2>Disponibles</h2></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">20</div><div><strong>Meditación guiada</strong><small>Sábado · 09:00</small></div><span class="status">1 cupo</span></div>
+        `
+      },
+      tienda: {
+        title: "Tienda",
+        html: `
+          <div class="section-title"><h2>Bienestar</h2><button>Ver todo</button></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">Y</div><div><strong>Mat ecológico</strong><small>S/ 89.90 · Stock disponible</small></div><span class="status">Activo</span></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">Z</div><div><strong>Bolsa de meditación</strong><small>S/ 129.00 · Stock disponible</small></div><span class="status">Activo</span></div>
+        `
+      },
+      pedidos: {
+        title: "Mis pedidos",
+        html: `
+          <div class="section-title"><h2>Pedidos recientes</h2></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">#8</div><div><strong>Pedido #1028</strong><small>Mat ecológico · S/ 89.90</small></div><span class="status">Preparando</span></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">#7</div><div><strong>Pedido #1021</strong><small>Bolsa de meditación</small></div><span class="status">Entregado</span></div>
+        `
+      },
+      chat: {
+        title: "Asistente",
+        html: `
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">HY</div><div><strong>Huancayoga</strong><small>Hola, ¿cómo puedo ayudarte hoy?</small></div></div>
+          <div class="section-title"><h2>Sugerencias</h2></div>
+          <button class="primary" style="margin-bottom:9px">Quiero reservar una clase</button>
+          <button class="primary" style="background:#eadad2;color:#714938">Ver productos disponibles</button>
+        `
+      },
+      citas: {
+        title: "Mis citas",
+        html: `
+          <div class="section-title"><h2>Próximas citas</h2><button>Historial</button></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">18</div><div><strong>Yoga esencial</strong><small>Hoy · 18:00 · Sala principal</small></div><span class="status">Confirmada</span></div>
+          <div class="list-card"><div class="thumb" style="background:#eadad2">20</div><div><strong>Meditación guiada</strong><small>Sábado · 09:00</small></div><span class="status">Pendiente</span></div>
+        `
+      },
+      inspiracion: {
+        title: "Inspiración",
+        html: `
+          <div class="hero" style="min-height:210px"><small>Frase del día</small><h1 style="font-size:26px">El cambio comienza con una respiración consciente.</h1></div>
+          <div class="section-title"><h2>Lecturas recientes</h2></div>
+          <div class="list-card"><div class="thumb" style="background:#dfe8df">N</div><div><strong>Respira con intención</strong><small>Consejos para tu práctica diaria</small></div></div>
+        `
+      },
+      perfil: {
+        title: "Mi perfil",
+        html: `
+          <div class="profile-block"><div class="profile-avatar">AM</div><strong>Ana Mendoza</strong><br><small>Cliente Huancayoga</small></div>
+          <div class="menu-row"><span>◎</span><strong>Datos personales</strong><span>›</span></div>
+          <div class="menu-row"><span>◷</span><strong>Mis reservas</strong><span>›</span></div>
+          <div class="menu-row"><span>◇</span><strong>Mis pedidos</strong><span>›</span></div>
+          <div class="menu-row"><span>⚙</span><strong>Preferencias</strong><span>›</span></div>
+          <button class="primary" style="margin-top:12px;background:#b66a50">Cerrar sesión</button>
+        `
+      },
+      mapa: {
+        title: "Cómo llegar",
+        html: `
+          <div class="hero" style="min-height:290px;background:linear-gradient(120deg,rgba(49,85,69,.25),rgba(49,85,69,.55)),linear-gradient(45deg,#d8dfd4,#b9c7b5);"><small>Huancayo · Perú</small><h1 style="font-size:25px;margin-top:160px">Huancayoga</h1></div>
+          <div class="list-card" style="margin-top:10px"><div class="thumb" style="background:#eadad2">⌖</div><div><strong>Ubicación del estudio</strong><small>Huancayo, Junín · Abrir en Maps</small></div></div>
+        `
+      }
+    };
+
+    const admin = {
+      login_admin: {
+        title: "Acceso administradora",
+        auth: true,
+        html: `
+          <div class="auth-content">
+            <div class="brand-mark">⚙</div>
+            <h1>Acceso administrativo</h1>
+            <div class="subtitle">Gestión nativa de Huancayoga</div>
+            <div class="form-card">
+              <div class="field">Usuario administrador</div>
+              <div class="field">Contraseña</div>
+              <button class="primary">Ingresar al panel</button>
+            </div>
+          </div>
+        `
+      },
+      inicio: {
+        title: "Inicio",
+        html: `
+          <div class="hero" style="min-height:130px"><small>Resumen en vivo</small><h1 style="font-size:26px;margin-top:20px">Hola, administradora</h1></div>
+          <div class="section-title"><h2>Actividad</h2></div>
+          <div class="stats">
+            <div class="stat-card"><strong>18</strong><small>Reservas activas</small></div>
+            <div class="stat-card"><strong>42</strong><small>Productos</small></div>
+            <div class="stat-card"><strong>126</strong><small>Clientes</small></div>
+            <div class="stat-card"><strong>9</strong><small>Publicaciones</small></div>
+          </div>
+        `
+      },
+      productos: { title:"Productos", html:`<div class="section-title"><h2>Inventario</h2><button>+ Nuevo</button></div><div class="list-card"><div class="thumb">Y</div><div><strong>Mat ecológico</strong><small>S/ 89.90 · Stock: 12</small></div><span class="status">Activo</span></div><div class="list-card"><div class="thumb" style="background:#eadad2">Z</div><div><strong>Bolsa de meditación</strong><small>S/ 129.00 · Stock: 7</small></div><span class="status">Activo</span></div>` },
+      reservas: { title:"Reservas", html:`<div class="section-title"><h2>Hoy</h2><button>Calendario</button></div><div class="list-card"><div class="thumb">18</div><div><strong>Yoga esencial</strong><small>18:00 · 8 asistentes</small></div><span class="status">Activa</span></div><div class="list-card"><div class="thumb" style="background:#eadad2">19</div><div><strong>Flow suave</strong><small>19:30 · 5 asistentes</small></div><span class="status">Activa</span></div>` },
+      pedidos: { title:"Pedidos", html:`<div class="section-title"><h2>Pedidos recientes</h2><button>Filtrar</button></div><div class="list-card"><div class="thumb">#1028</div><div><strong>Pedido #1028</strong><small>Ana Mendoza · S/ 89.90</small></div><span class="status">Preparando</span></div><div class="list-card"><div class="thumb" style="background:#eadad2">#1021</div><div><strong>Pedido #1021</strong><small>Lucía Ramos · S/ 129.00</small></div><span class="status">Entregado</span></div>` },
+      clientes: { title:"Clientes", html:`<div class="section-title"><h2>Clientes registrados</h2><button>Buscar</button></div><div class="list-card"><div class="thumb">AM</div><div><strong>Ana Mendoza</strong><small>ana@ejemplo.com · 4 reservas</small></div><span class="status">Activa</span></div><div class="list-card"><div class="thumb" style="background:#eadad2">LR</div><div><strong>Lucía Ramos</strong><small>lucia@ejemplo.com · 2 reservas</small></div><span class="status">Activa</span></div>` },
+      calendario: { title:"Google Calendar", html:`<div class="section-title"><h2>Calendario · Diciembre</h2><button>Hoy</button></div><div class="list-card"><div class="thumb">18</div><div><strong>Yoga esencial</strong><small>18:00 - 19:15 · 8 asistentes</small></div><span class="status">Sincronizado</span></div><div class="list-card"><div class="thumb" style="background:#eadad2">19</div><div><strong>Flow suave</strong><small>19:30 - 20:30 · 5 asistentes</small></div><span class="status">Sincronizado</span></div>` },
+      publicaciones: { title:"Publicaciones", html:`<div class="section-title"><h2>Contenido</h2><button>+ Nueva</button></div><div class="list-card"><div class="thumb" style="background:#dfe8df">N</div><div><strong>Respira con intención</strong><small>Frase · Publicada hoy</small></div><span class="status">Activa</span></div><div class="list-card"><div class="thumb" style="background:#eadad2">P</div><div><strong>Nuevo taller mensual</strong><small>Noticia · Mañana</small></div><span class="status">Activa</span></div>` },
+      reportes: { title:"Reportes", html:`<div class="section-title"><h2>Resumen mensual</h2><button>Exportar</button></div><div class="stats"><div class="stat-card"><strong>S/ 4.8k</strong><small>Ventas</small></div><div class="stat-card"><strong>64</strong><small>Reservas</small></div><div class="stat-card"><strong>18</strong><small>Pedidos</small></div><div class="stat-card"><strong>126</strong><small>Clientes</small></div></div>` },
+      perfil_admin: { title:"Mi perfil", html:`<div class="profile-block"><div class="profile-avatar">HY</div><strong>Dueña Huancayoga</strong><br><small>Administradora · Administrador</small></div><div class="menu-row"><span>✓</span><strong>Sesión Bearer activa</strong><span>Activo</span></div><div class="menu-row"><span>⌖</span><strong>Huancayo, Perú</strong><span>›</span></div><button class="primary" style="margin-top:12px;background:#b66a50">Cerrar sesión</button>` }
+    };
+
+    async function setRole(role) {
+      state.role = role;
+      state.page = role === "public" ? "inicio" : role === "admin" ? "inicio" : "login";
+      render();
+    }
+
+    async function setPage(page) {
+      state.page = page;
+      render();
+    }
+
+    function render() {
+      document.querySelectorAll("[data-role]").forEach(button => {
+        button.classList.toggle("active", button.dataset.role === state.role);
+      });
+      const pages = state.role === "public" ? publicSite : state.role === "cliente" ? cliente : admin;
+      const page = pages[state.page] || pages.inicio;
+      const screen = document.querySelector(".screen");
+      screen.classList.toggle("auth-screen", Boolean(page.auth));
+      document.getElementById("title").textContent = page.title;
+      document.getElementById("avatar").textContent = state.role === "public" ? "HY" : state.role === "cliente" ? "HY" : "AD";
+      document.getElementById("content").innerHTML = page.html;
+      document.getElementById("content").scrollTop = 0;
+      document.querySelectorAll("[data-page]").forEach(card => {
+        card.addEventListener("click", () => setPage(card.dataset.page));
+      });
+
+      const catalog = state.role === "public"
+        ? [["inicio","Inicio"],["reservar_publica","Reservar cita"],["tienda_publica","Productos"],["comprar_publico","Confirmar pedido"],["publicaciones_publicas","Inspiración"],["mapa_publico","Cómo llegar"]]
+        : state.role === "cliente"
+          ? [["login","Acceso"],["registro","Registro"],["recuperar","Recuperar contraseña"],["inicio","Inicio"],["reservar","Reservar"],["citas","Mis citas"],["tienda","Tienda"],["pedidos","Mis pedidos"],["inspiracion","Inspiración"],["chat","Asistente"],["perfil","Mi perfil"],["mapa","Cómo llegar"]]
+          : [["login_admin","Acceso admin"],["inicio","Inicio"],["productos","Productos"],["publicaciones","Publicaciones"],["reservas","Reservas"],["pedidos","Pedidos"],["clientes","Clientes"],["calendario","Google Calendar"],["reportes","Reportes"],["perfil_admin","Mi perfil"]];
+      document.getElementById("screenList").innerHTML = catalog.map(([pageId,label]) =>
+        `<button class="screen-button ${state.page === pageId ? "active" : ""}" data-screen="${pageId}" type="button">${label}</button>`
+      ).join("");
+      document.querySelectorAll("[data-screen]").forEach(button => {
+        button.addEventListener("click", () => setPage(button.dataset.screen));
+      });
+
+      const nav = state.role === "public"
+        ? [["inicio","⌂","Inicio"],["reservar_publica","◷","Reservar"],["tienda_publica","◇","Productos"],["publicaciones_publicas","✦","Inspiración"]]
+        : state.role === "cliente"
+          ? [["inicio","⌂","Inicio"],["reservar","◷","Reservar"],["tienda","◇","Tienda"],["chat","○","Chat"]]
+          : [["inicio","⌂","Inicio"],["productos","◇","Productos"],["reservas","◷","Reservas"],["clientes","♙","Clientes"]];
+      document.getElementById("bottomNav").innerHTML = nav.map(([pageId, icon, label]) =>
+        `<button class="nav-button ${state.page === pageId ? "active" : ""}" data-nav="${pageId}" type="button"><span>${icon}</span>${label}</button>`
+      ).join("");
+      document.querySelectorAll("[data-nav]").forEach(button => {
+        button.addEventListener("click", () => setPage(button.dataset.nav));
+      });
+    }
+
+    document.querySelectorAll("[data-role]").forEach(button => {
+      button.addEventListener("click", () => setRole(button.dataset.role));
+    });
+    render();
+  </script>
+</body>
+</html>

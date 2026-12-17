@@ -17,12 +17,17 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _bootstrap() async {
-    final restored = await AuthService().restoreSession();
+    final auth = AuthService();
+    final restored = await auth.restoreSession();
     await Future<void>.delayed(const Duration(seconds: 2));
     if (!mounted) {
       return;
     }
-    Navigator.pushReplacementNamed(context, restored ? '/admin' : '/welcome');
+    final user = auth.currentUser;
+    final route = restored
+        ? (user?.rol == 'cliente' ? '/cliente' : '/admin')
+        : '/welcome';
+    Navigator.pushReplacementNamed(context, route);
   }
 
   @override

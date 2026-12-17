@@ -53,72 +53,18 @@ class PublicacionService {
     );
   }
 
-  /// Obtiene las publicaciones públicas activas directamente desde `/publicaciones`.
+  /// Obtiene publicaciones activas desde el endpoint JSON público.
   Future<List<Publicacion>> listarPublicas() async {
-    final html = await _api.getHtml('/publicaciones');
-    return parsePublicHtml(html);
-  }
-
-  static List<Publicacion> parsePublicHtml(String html) {
-    final cardRegex = RegExp(
-      r'<div class="card shadow h-100">(.*?)</div>\s*</div>\s*</div>',
-      dotAll: true,
-    );
-    final imgRegex = RegExp(r'<img[^>]+src="([^"]+)"', dotAll: true);
-    final badgeRegex = RegExp(
-      r'<span class="badge[^"]*">(.*?)</span>',
-      dotAll: true,
-    );
-    final titleRegex = RegExp(r'<h3[^>]*>(.*?)</h3>', dotAll: true);
-    final contentRegex = RegExp(r'<p[^>]*>(.*?)</p>', dotAll: true);
-    final dateRegex = RegExp(
-      r'<small class="text-muted">(.*?)</small>',
-      dotAll: true,
-    );
-
-    final results = <Publicacion>[];
-    var index = 1;
-    for (final match in cardRegex.allMatches(html)) {
-      final block = match.group(1) ?? '';
-      final titulo = _unescapeHtml(titleRegex.firstMatch(block)?.group(1) ?? '');
-      if (titulo.isEmpty) {
-        continue;
-      }
-      final contenido = _unescapeHtml(
-        contentRegex.firstMatch(block)?.group(1) ?? '',
-      );
-      final tipo = _unescapeHtml(
-        badgeRegex.firstMatch(block)?.group(1) ?? 'noticia',
-      );
-      final rawImg = imgRegex.firstMatch(block)?.group(1);
-      final imagen = rawImg == null ? null : _unescapeHtml(rawImg);
-      final fecha = _unescapeHtml(dateRegex.firstMatch(block)?.group(1) ?? '');
-
-      results.add(
-        Publicacion(
-          id: index++,
-          titulo: titulo,
-          contenido: contenido,
-          imagen: imagen,
-          tipo: tipo,
-          estado: 'activo',
-          fechaPublicacion: fecha.isEmpty ? null : fecha,
-        ),
-      );
+    final payload = await _api.get('/public/publicaciones');
+    final rawList = payload['data'];
+    if (rawList is! List) {
+      throw const FormatException('Respuesta inesperada de publicaciones.');
     }
-    return results;
-  }
-
-  static String _unescapeHtml(String input) {
-    return input
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&#x27;', "'")
-        .replaceAll('&nbsp;', ' ')
-        .trim();
+    return rawList
+        .map(
+          (item) => Publicacion.fromJson((item as Map).cast<String, dynamic>()),
+        )
+        .toList(growable: false);
   }
 
   Future<Publicacion> crear({

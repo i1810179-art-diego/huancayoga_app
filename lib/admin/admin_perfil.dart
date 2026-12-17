@@ -4,7 +4,6 @@ import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../utils/app_theme.dart';
 import '../widgets/huancayoga_ui.dart';
-import '../widgets/huancayoga_webview.dart';
 
 class AdminPerfil extends StatefulWidget {
   const AdminPerfil({super.key});
@@ -15,9 +14,17 @@ class AdminPerfil extends StatefulWidget {
 
 class _AdminPerfilState extends State<AdminPerfil> {
   Future<void> _logout() async {
-    await AuthService().logout();
-    await HuancayogaWebView.clearSessionCookies();
+    final revoked = await AuthService().logout();
     if (mounted) {
+      if (!revoked) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo revocar la sesión en el servidor. Vuelve a iniciar sesión cuando tengas conexión.',
+            ),
+          ),
+        );
+      }
       Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
     }
   }

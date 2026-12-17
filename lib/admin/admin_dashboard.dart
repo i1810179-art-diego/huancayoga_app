@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../utils/app_theme.dart';
-import '../widgets/huancayoga_webview.dart';
 import 'admin_citas.dart';
 import 'admin_clientes.dart';
 import 'admin_inicio.dart';
@@ -37,13 +36,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   final List<String> _titulos = const [
     'Inicio Admin',
-    'Productos (API)',
-    'Publicaciones (API)',
+    'Productos',
+    'Publicaciones',
     'Reservas',
     'Pedidos',
     'Clientes',
     'Google Calendar',
-    'Panel Web',
+    'Reportes',
     'Mi Perfil',
   ];
 
@@ -57,9 +56,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Future<void> _logout() async {
-    await AuthService().logout();
-    await HuancayogaWebView.clearSessionCookies();
+    final revoked = await AuthService().logout();
     if (mounted) {
+      if (!revoked) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo revocar la sesión en el servidor. Vuelve a iniciar sesión cuando tengas conexión.',
+            ),
+          ),
+        );
+      }
       Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
     }
   }
@@ -102,14 +109,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 padding: EdgeInsets.zero,
                 children: [
                   _itemMenu(Icons.dashboard, 'Inicio', 0),
-                  _itemMenu(Icons.shopping_bag, 'Productos (API)', 1),
-                  _itemMenu(Icons.article, 'Publicaciones (API)', 2),
+                  _itemMenu(Icons.shopping_bag, 'Productos', 1),
+                  _itemMenu(Icons.article, 'Publicaciones', 2),
                   const Divider(height: 16),
-                  _itemMenu(Icons.event_available, 'Reservas (Web)', 3),
-                  _itemMenu(Icons.receipt_long, 'Pedidos (Web)', 4),
-                  _itemMenu(Icons.people, 'Clientes (Web)', 5),
+                  _itemMenu(Icons.event_available, 'Reservas', 3),
+                  _itemMenu(Icons.receipt_long, 'Pedidos', 4),
+                  _itemMenu(Icons.people, 'Clientes', 5),
                   _itemMenu(Icons.calendar_month, 'Google Calendar', 6),
-                  _itemMenu(Icons.bar_chart, 'Panel Web completo', 7),
+                  _itemMenu(Icons.bar_chart, 'Reportes', 7),
                   const Divider(height: 16),
                   _itemMenu(Icons.person, 'Perfil', 8),
                 ],

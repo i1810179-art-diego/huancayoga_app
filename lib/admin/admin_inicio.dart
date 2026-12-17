@@ -3,15 +3,23 @@ import '../models/producto.dart';
 import '../models/publicacion.dart';
 import '../services/api_exception.dart';
 import '../services/api_service.dart';
+import '../services/admin_service.dart';
 import '../services/producto_service.dart';
 import '../services/publicacion_service.dart';
 import '../utils/app_theme.dart';
 import '../widgets/huancayoga_ui.dart';
 
 class _AdminResumen {
-  const _AdminResumen({required this.productos, required this.publicaciones});
+  const _AdminResumen({
+    required this.productos,
+    required this.publicaciones,
+    required this.reservas,
+    required this.pedidos,
+  });
   final List<Producto> productos;
   final List<Publicacion> publicaciones;
+  final List<Map<String, dynamic>> reservas;
+  final List<Map<String, dynamic>> pedidos;
 }
 
 class AdminInicio extends StatefulWidget {
@@ -25,6 +33,7 @@ class AdminInicio extends StatefulWidget {
 class _AdminInicioState extends State<AdminInicio> {
   final _productoService = ProductoService();
   final _publicacionService = PublicacionService();
+  final _adminService = AdminService();
   late Future<_AdminResumen> _future;
 
   @override
@@ -34,13 +43,17 @@ class _AdminInicioState extends State<AdminInicio> {
   }
 
   Future<_AdminResumen> _cargar() async {
-    final results = await Future.wait([
+    final results = await Future.wait<dynamic>([
       _productoService.listar(perPage: 100),
       _publicacionService.listar(perPage: 100),
+      _adminService.reservas(),
+      _adminService.pedidos(),
     ]);
     return _AdminResumen(
       productos: (results[0] as ProductoListado).items,
       publicaciones: (results[1] as PublicacionListado).items,
+      reservas: results[2] as List<Map<String, dynamic>>,
+      pedidos: results[3] as List<Map<String, dynamic>>,
     );
   }
 
@@ -79,7 +92,7 @@ class _AdminInicioState extends State<AdminInicio> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Conectada en vivo a https://huancayoga.dpdns.org',
+                  'Sesión conectada al backend configurado',
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ],
@@ -135,13 +148,19 @@ class _AdminInicioState extends State<AdminInicio> {
               final pubActivas = data.publicaciones
                   .where((p) => p.isActive)
                   .length;
+              final reservasPendientes = data.reservas
+                  .where((item) => item['estado'] == 'pendiente')
+                  .length;
+              final pedidosPendientes = data.pedidos
+                  .where((item) => item['estado'] == 'pendiente')
+                  .length;
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SectionTitle(
                     'Resumen API REST',
-                    subtitle: 'Datos en tiempo real desde MySQL.',
+                    subtitle: 'Datos recibidos desde el servidor Huancayoga.',
                   ),
                   const SizedBox(height: 14),
                   YogaListCard(
@@ -164,14 +183,33 @@ class _AdminInicioState extends State<AdminInicio> {
                       onPressed: () => widget.onOpen?.call(2),
                     ),
                   ),
+                  YogaListCard(
+                    icon: Icons.event_available,
+                    title: 'Reservas: ${data.reservas.length}',
+                    subtitle: '$reservasPendientes pendientes de revisión',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onPressed: () => widget.onOpen?.call(3),
+                    ),
+                  ),
+                  YogaListCard(
+                    icon: Icons.receipt_long,
+                    title: 'Pedidos: ${data.pedidos.length}',
+                    subtitle: '$pedidosPendientes pendientes de atención',
+                    trailing: IconButton(
+                      icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onPressed: () => widget.onOpen?.call(4),
+                    ),
+                  ),
                 ],
               );
             },
           ),
           const SizedBox(height: 18),
           const SectionTitle(
-            'Gestión web integrada',
-            subtitle: 'Acceso directo a los módulos administrativos.',
+            'Gestión nativa',
+            subtitle:
+                'Administra solicitudes, pedidos y clientes desde Flutter.',
           ),
           const SizedBox(height: 14),
           GridView(

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "huancayoga-native-mockup",
+      "displayName": "Maqueta nativa Huancayoga",
+      "description": "Maqueta interactiva de la app nativa en Flutter.",
+      "actions": [
+        {
+          "name": "set_role",
+          "description": "Cambia entre las vistas de cliente y administradora.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": ["cliente", "admin"]
+              }
+            },
+            "required": ["role"]
+          }
+        }
+      ]
+    }
+  ]
+}

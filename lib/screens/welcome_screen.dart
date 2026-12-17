@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
-import '../widgets/huancayoga_webview.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -102,15 +101,8 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const Text('·', style: TextStyle(color: Colors.white38)),
                     TextButton.icon(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const HuancayogaWebPage(
-                            title: 'Cómo llegar',
-                            path: '/como-llegar',
-                          ),
-                        ),
-                      ),
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/como-llegar'),
                       icon: const Icon(
                         Icons.location_on_outlined,
                         color: Colors.white70,

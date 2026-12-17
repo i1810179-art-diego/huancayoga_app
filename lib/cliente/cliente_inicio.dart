@@ -162,7 +162,7 @@ class ClienteInicio extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Conectado a huancayoga.dpdns.org',
+                            'Conectado al servicio Huancayoga',
                             style: TextStyle(
                               color: AppColors.blush,
                               fontWeight: FontWeight.w800,

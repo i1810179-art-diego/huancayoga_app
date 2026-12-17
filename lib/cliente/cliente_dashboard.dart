@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 import '../utils/app_theme.dart';
-import '../widgets/huancayoga_webview.dart';
 import 'cliente_chatbot.dart';
 import 'cliente_citas.dart';
 import 'cliente_inicio.dart';
@@ -9,6 +9,7 @@ import 'cliente_perfil.dart';
 import 'cliente_productos.dart';
 import 'cliente_publicaciones.dart';
 import 'cliente_reservas.dart';
+import 'cliente_mapa.dart';
 
 class ClienteDashboard extends StatefulWidget {
   const ClienteDashboard({super.key});
@@ -28,7 +29,7 @@ class _ClienteDashboardState extends State<ClienteDashboard> {
     const ClientePublicaciones(),
     ClienteChatbot(onNavigatePath: _openByWebPath),
     const ClientePerfil(),
-    const HuancayogaWebView(path: '/como-llegar'),
+    const ClienteMapa(),
   ];
 
   final _titles = const [
@@ -43,7 +44,23 @@ class _ClienteDashboardState extends State<ClienteDashboard> {
     'Cómo llegar',
   ];
 
-  void _open(int page) => setState(() => _page = page);
+  bool get _hasClientSession =>
+      ApiSession.instance.isAuthenticated &&
+      ApiSession.instance.user?.rol == 'cliente';
+
+  void _open(int page) {
+    final requiresClient = {1, 2, 4, 7}.contains(page);
+    if (requiresClient && !_hasClientSession) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Inicia sesión como cliente para continuar.'),
+        ),
+      );
+      Navigator.pushNamed(context, '/login');
+      return;
+    }
+    setState(() => _page = page);
+  }
 
   void _openByWebPath(String path) {
     final normalized = path.split('?').first.trim();
@@ -61,10 +78,11 @@ class _ClienteDashboardState extends State<ClienteDashboard> {
       _open(targetIndex);
       return;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => HuancayogaWebPage(title: 'Huancayoga', path: path),
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Esta sección estará disponible desde el menú principal.',
+        ),
       ),
     );
   }

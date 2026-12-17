@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
+import '../services/turnstile_service.dart';
 import '../utils/app_theme.dart';
-import '../widgets/huancayoga_webview.dart';
+import '../widgets/turnstile_challenge.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,28 +13,36 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _usuarioController = TextEditingController();
+  final _identificadorController = TextEditingController();
   final _passwordController = TextEditingController();
   final _auth = AuthService();
+  late final Future<TurnstileConfiguration> _turnstileConfig;
 
   bool _isAdminMode = false;
   bool _hidePassword = true;
   bool _loading = false;
-  bool _navigatedFromWeb = false;
+  String? _turnstileToken;
+  Key _turnstileKey = UniqueKey();
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _turnstileConfig = TurnstileService().configuration();
+  }
+
+  @override
   void dispose() {
-    _usuarioController.dispose();
+    _identificadorController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  Future<void> _loginAdmin() async {
-    final usuario = _usuarioController.text.trim();
+  Future<void> _login() async {
+    final identifier = _identificadorController.text.trim();
     final password = _passwordController.text;
-    if (usuario.isEmpty) {
-      setState(() => _error = 'Ingresa tu usuario administrador.');
+    if (identifier.isEmpty) {
+      setState(() => _error = 'Ingresa tu DNI o usuario.');
       return;
     }
     if (password.isEmpty) {
@@ -41,291 +50,274 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    var turnstileSubmitted = false;
     setState(() {
       _loading = true;
       _error = null;
     });
+
     try {
-      await _auth.login(usuario: usuario, password: password);
+      final security = await _turnstileConfig;
+      final token = security.enabled ? _turnstileToken : null;
+      if (security.enabled && token == null) {
+        throw const ApiException('Completa la verificación de Cloudflare.');
+      }
+      turnstileSubmitted = security.enabled;
+
+      if (_isAdminMode) {
+        await _auth.login(
+          usuario: identifier,
+          password: password,
+          turnstileToken: token,
+        );
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(context, '/admin', (_) => false);
+        }
+        return;
+      }
+
+      if (!RegExp(r'^\d{8}$').hasMatch(identifier)) {
+        throw const ApiException(
+          'El acceso de cliente utiliza un DNI de 8 dígitos.',
+        );
+      }
+      await _auth.loginCliente(
+        dni: identifier,
+        password: password,
+        turnstileToken: token,
+      );
       if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, '/admin', (_) => false);
+        Navigator.pushNamedAndRemoveUntil(context, '/cliente', (_) => false);
       }
     } on ApiException catch (error) {
       if (mounted) {
-        setState(() => _error = error.message);
+        setState(
+          () => _error = error.code == 'VERIFICACION_REQUERIDA'
+              ? 'La verificación de Cloudflare venció o no fue válida. Complétala nuevamente.'
+              : error.message,
+        );
       }
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'No se pudo iniciar sesión. Intenta nuevamente.',
+          () => _error =
+              'No se pudo validar el acceso. Revisa tu conexión e intenta nuevamente.',
         );
       }
     } finally {
       if (mounted) {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          if (turnstileSubmitted) {
+            _turnstileToken = null;
+            _turnstileKey = UniqueKey();
+          }
+        });
       }
     }
   }
 
-  void _handleWebUrl(String url) {
-    if (_navigatedFromWeb || !mounted) {
-      return;
-    }
-    final uri = Uri.tryParse(url);
-    if (uri == null) {
-      return;
-    }
-    if (uri.path.startsWith('/cliente/dashboard') ||
-        uri.path == '/reservar' ||
-        uri.path == '/productos') {
-      _navigatedFromWeb = true;
-      Navigator.pushNamedAndRemoveUntil(context, '/cliente', (_) => false);
-    } else if (uri.path.startsWith('/admin/dashboard')) {
-      _navigatedFromWeb = true;
-      Navigator.pushNamedAndRemoveUntil(context, '/admin', (_) => false);
-    }
-  }
-
-  Widget _modeSelector() => Container(
-    margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: AppColors.beige,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: _ModeTab(
-            label: 'Cliente (DNI / Google)',
-            icon: Icons.self_improvement,
-            selected: !_isAdminMode,
-            onTap: () => setState(() => _isAdminMode = false),
-          ),
+  Widget _turnstileSection() => FutureBuilder<TurnstileConfiguration>(
+    future: _turnstileConfig,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (snapshot.hasError) {
+        final message = snapshot.error is ApiException
+            ? (snapshot.error as ApiException).message
+            : 'No se pudo cargar la verificación de seguridad.';
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(message, style: TextStyle(color: Colors.red.shade700)),
+        );
+      }
+      if (snapshot.data?.enabled != true) return const SizedBox.shrink();
+      return TurnstileChallenge(
+        key: _turnstileKey,
+        url: TurnstileService.challengeUri(
+          _isAdminMode ? 'admin-login' : 'login',
         ),
-        Expanded(
-          child: _ModeTab(
-            label: 'Dueña / Admin',
-            icon: Icons.admin_panel_settings_outlined,
-            selected: _isAdminMode,
-            onTap: () => setState(() => _isAdminMode = true),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _adminForm() => SingleChildScrollView(
-    padding: const EdgeInsets.all(20),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 24,
-                offset: Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.softGreen,
-                    child: Icon(
-                      Icons.admin_panel_settings,
-                      color: AppColors.deepGreen,
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Acceso administrativo',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.deepGreen,
-                          ),
-                        ),
-                        Text(
-                          'Conectado vía API REST /api/v1/auth/login',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.yogaGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _usuarioController,
-                enabled: !_loading,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Usuario administrador',
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _passwordController,
-                enabled: !_loading,
-                obscureText: _hidePassword,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _loginAdmin(),
-                decoration: InputDecoration(
-                  labelText: 'Contraseña',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    onPressed: _loading
-                        ? null
-                        : () => setState(() => _hidePassword = !_hidePassword),
-                    icon: Icon(
-                      _hidePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                    ),
-                  ),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(color: Colors.red.shade800),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _loginAdmin,
-                  child: _loading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Ingresar al panel'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
+        onToken: (token) {
+          if (mounted) setState(() => _turnstileToken = token);
+        },
+      );
+    },
   );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ingresar a Huancayoga'),
-        actions: [
-          if (!_isAdminMode)
-            TextButton(
-              onPressed: () => Navigator.pushNamed(context, '/register'),
-              child: const Text(
-                'Registrarme',
-                style: TextStyle(
-                  color: AppColors.blush,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Ingresar a Huancayoga')),
       body: Column(
         children: [
-          _modeSelector(),
-          Expanded(
-            child: _isAdminMode
-                ? _adminForm()
-                : HuancayogaWebView(
-                    path: '/cliente/login',
-                    onUrlVisited: _handleWebUrl,
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModeTab extends StatelessWidget {
-  const _ModeTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(11),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.deepGreen : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? Colors.white : AppColors.deepGreen,
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.beige,
+              borderRadius: BorderRadius.circular(14),
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : AppColors.deepGreen,
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(
+                  value: false,
+                  label: Text('Cliente'),
+                  icon: Icon(Icons.self_improvement),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text('Administradora'),
+                  icon: Icon(Icons.admin_panel_settings_outlined),
+                ),
+              ],
+              selected: {_isAdminMode},
+              onSelectionChanged: (values) {
+                setState(() {
+                  _isAdminMode = values.first;
+                  _error = null;
+                  _turnstileToken = null;
+                  _turnstileKey = UniqueKey();
+                });
+              },
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              const CircleAvatar(
+                                backgroundColor: AppColors.softGreen,
+                                child: Icon(
+                                  Icons.lock_outline,
+                                  color: AppColors.deepGreen,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _isAdminMode
+                                      ? 'Acceso administrativo'
+                                      : 'Acceso de cliente',
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.deepGreen,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          TextField(
+                            controller: _identificadorController,
+                            enabled: !_loading,
+                            textInputAction: TextInputAction.next,
+                            keyboardType: _isAdminMode
+                                ? TextInputType.text
+                                : TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: _isAdminMode
+                                  ? 'Usuario administrador'
+                                  : 'DNI',
+                              prefixIcon: const Icon(Icons.person_outline),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: _passwordController,
+                            enabled: !_loading,
+                            obscureText: _hidePassword,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => _login(),
+                            decoration: InputDecoration(
+                              labelText: 'Contraseña',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                onPressed: _loading
+                                    ? null
+                                    : () => setState(
+                                        () => _hidePassword = !_hidePassword,
+                                      ),
+                                icon: Icon(
+                                  _hidePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                              ),
+                            ),
+                          ),
+                          _turnstileSection(),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                _error!,
+                                style: TextStyle(color: Colors.red.shade800),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: _loading ? null : _login,
+                              child: _loading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text('Ingresar'),
+                            ),
+                          ),
+                          if (!_isAdminMode) ...[
+                            const SizedBox(height: 12),
+                            TextButton(
+                              onPressed: () => Navigator.pushNamed(
+                                context,
+                                '/forgot-password',
+                              ),
+                              child: const Text('¿Olvidaste tu contraseña?'),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pushNamed(context, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

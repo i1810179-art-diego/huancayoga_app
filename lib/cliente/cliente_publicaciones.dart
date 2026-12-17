@@ -34,7 +34,7 @@ class _ClientePublicacionesState extends State<ClientePublicaciones> {
       children: [
         const SectionTitle(
           'Inspiración Huancayoga',
-          subtitle: 'Publicaciones compartidas en tiempo real desde el sitio web.',
+          subtitle: 'Novedades y contenido del equipo Huancayoga.',
         ),
         const SizedBox(height: 20),
         FutureBuilder<List<Publicacion>>(

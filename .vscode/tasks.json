@@ -1,0 +1,56 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Abrir maqueta Huancayoga",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"-m",
+				"http.server",
+				"8765",
+				"--bind",
+				"127.0.0.1",
+				"--directory",
+				".github/extensions/huancayoga-native-mockup"
+			],
+			"isBackground": true
+		},
+		{
+			"label": "Abrir Huancayoga App nativa",
+			"type": "shell",
+			"command": "flutter",
+			"args": [
+				"run",
+				"-d",
+				"windows"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Abrir Huancayoga App en Chrome",
+			"type": "shell",
+			"command": "flutter",
+			"args": [
+				"run",
+				"-d",
+				"chrome",
+				"--web-port=8081"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Compilar Huancayoga Web local",
+			"type": "shell",
+			"command": "flutter",
+			"args": [
+				"build",
+				"web"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

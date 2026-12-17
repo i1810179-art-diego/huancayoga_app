@@ -91,7 +91,8 @@ class ApiService {
     String path, {
     Map<String, dynamic>? query,
     bool authenticated = false,
-  }) => _send('GET', AppConfig.apiUri(path, query), authenticated: authenticated);
+  }) =>
+      _send('GET', AppConfig.apiUri(path, query), authenticated: authenticated);
 
   Future<Map<String, dynamic>> post(
     String path, {
@@ -163,24 +164,6 @@ class ApiService {
     return _decodeAnyJson(response);
   }
 
-  Future<String> getHtml(String webPath) async {
-    final response = await _execute(
-      () => _client
-          .get(
-            AppConfig.webUri(webPath),
-            headers: const {'Accept': 'text/html'},
-          )
-          .timeout(_timeout),
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(
-        'No se pudo cargar la información del servidor.',
-        statusCode: response.statusCode,
-      );
-    }
-    return utf8.decode(response.bodyBytes);
-  }
-
   Future<Map<String, dynamic>> _send(
     String method,
     Uri uri, {
@@ -222,6 +205,16 @@ class ApiService {
         _ => throw UnsupportedError('Método HTTP no soportado: $method'),
       };
     });
+
+    final contentType = response.headers['content-type'] ?? '';
+    if (response.statusCode == 404 && !contentType.contains('json')) {
+      throw const ApiException(
+        'El backend configurado aún no tiene publicada esta función de la app. '
+        'Despliega la API nativa local para habilitarla.',
+        code: 'API_ENDPOINT_NO_DISPONIBLE',
+        statusCode: 404,
+      );
+    }
 
     if (response.statusCode == 401 && authenticated) {
       await session.clear();
