@@ -84,54 +84,63 @@ class _AdminDashboardState extends State<AdminDashboard> {
         title: Text(_titulos[_paginaActual]),
         backgroundColor: AppColors.deepGreen,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            onPressed: _logout,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
       ),
       drawer: Drawer(
-        child: Column(
-          children: [
-            UserAccountsDrawerHeader(
-              decoration: const BoxDecoration(color: AppColors.deepGreen),
-              accountName: Text(
-                accountName,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              accountEmail: Text(accountSubtitle),
-              currentAccountPicture: const CircleAvatar(
-                backgroundColor: Colors.white,
-                child: Icon(
-                  Icons.self_improvement,
-                  color: AppColors.deepGreen,
-                  size: 40,
+        child: SafeArea(
+          child: Column(
+            children: [
+              UserAccountsDrawerHeader(
+                decoration: const BoxDecoration(color: AppColors.deepGreen),
+                accountName: Text(
+                  accountName,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                accountEmail: Text(accountSubtitle),
+                currentAccountPicture: const CircleAvatar(
+                  backgroundColor: Colors.white,
+                  child: Icon(
+                    Icons.self_improvement,
+                    color: AppColors.deepGreen,
+                    size: 40,
+                  ),
                 ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  _itemMenu(Icons.dashboard, 'Inicio', 0),
-                  _itemMenu(Icons.shopping_bag, 'Productos', 1),
-                  _itemMenu(Icons.article, 'Publicaciones', 2),
-                  const Divider(height: 16),
-                  _itemMenu(Icons.event_available, 'Reservas', 3),
-                  _itemMenu(Icons.receipt_long, 'Pedidos', 4),
-                  _itemMenu(Icons.people, 'Clientes', 5),
-                  _itemMenu(Icons.calendar_month, 'Google Calendar', 6),
-                  _itemMenu(Icons.bar_chart, 'Reportes', 7),
-                  const Divider(height: 16),
-                  _itemMenu(Icons.person, 'Perfil', 8),
-                ],
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _itemMenu(Icons.dashboard, 'Inicio', 0),
+                    _itemMenu(Icons.shopping_bag, 'Productos', 1),
+                    _itemMenu(Icons.article, 'Publicaciones', 2),
+                    const Divider(height: 16),
+                    _itemMenu(Icons.event_available, 'Reservas', 3),
+                    _itemMenu(Icons.receipt_long, 'Pedidos', 4),
+                    _itemMenu(Icons.people, 'Clientes', 5),
+                    _itemMenu(Icons.calendar_month, 'Google Calendar', 6),
+                    _itemMenu(Icons.bar_chart, 'Reportes', 7),
+                    const Divider(height: 16),
+                    _itemMenu(Icons.person, 'Perfil', 8),
+                  ],
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Cerrar sesión'),
-              onTap: _logout,
-            ),
-          ],
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title: const Text('Cerrar sesión'),
+                onTap: _logout,
+              ),
+            ],
+          ),
         ),
       ),
-      body: _paginas[_paginaActual],
+      body: SafeArea(top: false, child: _paginas[_paginaActual]),
     );
   }
 

@@ -122,7 +122,7 @@ class _ClienteDashboardState extends State<ClienteDashboard> {
         ),
       ],
     ),
-    body: _pages[_page],
+    body: SafeArea(top: false, child: _pages[_page]),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _page == 0
           ? 0

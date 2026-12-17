@@ -66,6 +66,7 @@ class _AdminInicioState extends State<AdminInicio> {
   @override
   Widget build(BuildContext context) {
     final user = ApiSession.instance.user;
+    final isCompact = MediaQuery.sizeOf(context).width < 560;
     return RefreshIndicator(
       onRefresh: _reload,
       child: ListView(
@@ -215,8 +216,8 @@ class _AdminInicioState extends State<AdminInicio> {
           GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 310,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: isCompact ? 1 : 2,
               mainAxisExtent: 155,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
